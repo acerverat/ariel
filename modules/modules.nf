@@ -841,7 +841,7 @@ process ParseVCF {
    */
   cache 'lenient'
   container 'acerverat/ariel-env:latest'
-  publishDir params.resultsDir + "/reportes", mode: 'copy'
+  publishDir params.resultsDir + "/variants", mode: 'copy'
 
   input:
     path mane_select
