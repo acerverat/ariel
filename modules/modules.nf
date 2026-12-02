@@ -818,6 +818,8 @@ process ParseVCF {
    * con variantes de transcriptos MANE Select que tienen clasificacion ClinVar
    * reconocida (Pathogenic, Likely_pathogenic, Uncertain_significance, etc.).
    * El archivo MANE Select debe descargarse previamente con 07_clinvar.sh.
+   * Ademas genera una tabla completa SIN FILTROS (tabla_variantes_completa.R) con
+   * todas las variantes y columnas que indican en que filtro se pierde cada una.
    *
    * Input:
    *   - mane_select (path): Tabla MANE Select (MANE_select.tsv) del directorio
@@ -830,7 +832,12 @@ process ParseVCF {
    *   - tuple (emit: variants):
    *       - sample (val): Nombre de la muestra.
    *       - {sample}_variantes.tsv (path): Reporte con columnas:
-   *           muestra, gen, mutacion, proteina, VAF_pct, clasificacion.
+   *           muestra, gen, mutacion, proteina, VAF_pct, posicion, clasificacion.
+   *   - tuple (emit: full_table):
+   *       - sample (val): Nombre de la muestra.
+   *       - {sample}_variantes_completa.tsv (path): Todas las variantes (una fila por
+   *           variante/alelo) con anotacion SnpEff, ClinVar y columnas pasa_GT,
+   *           en_ClinVar, pasa_CLNSIG, en_reporte y motivo_exclusion.
    */
   cache 'lenient'
   container 'acerverat/ariel-env:latest'
@@ -842,11 +849,13 @@ process ParseVCF {
 
   output:
     tuple val(sample), path("${sample}_variantes.tsv"), emit: variants
+    tuple val(sample), path("${sample}_variantes_completa.tsv"), emit: full_table
 
   script:
   """
     export TMPDIR=\$PWD
     parse_vcf_freebayes.R ${vcf} ${mane_select} ${sample}_variantes.tsv
+    tabla_variantes_completa.R ${vcf} ${mane_select} ${sample}_variantes_completa.tsv
   """
 }
 
