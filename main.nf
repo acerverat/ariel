@@ -80,8 +80,9 @@ workflow {
   // Anotacion de variantes 
   SnpEff(FreeBayes.out.vcf)
 
-  // ParseVCF genera el reporte de variantes MANE Select con clasificacion ClinVar.
-  ParseVCF(file("${params.referenceDir}/snpeff_db/MANE_select.tsv"), SnpEff.out.vcf)
+  // ParseVCF genera el reporte de variantes MANE Select con clasificacion ClinVar,
+  // la tabla completa sin filtros y el reporte del panel de genes (params.variantGenes).
+  ParseVCF(file("${params.referenceDir}/snpeff_db/MANE_select.tsv"), file(params.variantGenes), SnpEff.out.vcf)
 
   // Prerequisito para Cicero
   RNApeg(params.referenceDir,STAR_aligner.out.BAM)

@@ -9,6 +9,7 @@ set -euo pipefail
 ARIEL_DIR="$HOME/ARIEL"          # e.g. $HOME/ARIEL
 REFERENCE_DIR="$HOME/Prueba_Ariel/referencias/GRCh38_no_alt"   # absolute path to GRCh38_no_alt/
 TPM_PANEL="$HOME/Prueba_Ariel/datos/tpmPanel_fixed.tsv"         # absolute path to tpmPanel.tsv
+VARIANT_GENES="$HOME/Prueba_Ariel/datos/genes_variantes.txt"   # absolute path to gene panel (one symbol per line)
 SAMPLE_SHEET="$HOME/Prueba_Ariel/datos/sample_sheet.tsv"          # absolute path to sample_sheet.tsv
 BASE_DIR="$HOME/Prueba_Ariel/RESULTADOS"             # parent directory where run folders will be created
 WORK_DIR=""                                # leave empty to default to <RUN_DIR>/work
@@ -20,7 +21,7 @@ FUNGI_FILTER_DB="banned,paralog"
 FUNGI_FILTER_MIN_COUNT=0
 
 # ── Validation ─────────────────────────────────────────────────────────────────
-for var in ARIEL_DIR REFERENCE_DIR TPM_PANEL SAMPLE_SHEET BASE_DIR; do
+for var in ARIEL_DIR REFERENCE_DIR TPM_PANEL VARIANT_GENES SAMPLE_SHEET BASE_DIR; do
     [[ "${!var}" == "<"* ]] && { echo "Error: fill in $var before running." >&2; exit 1; }
 done
 
@@ -45,6 +46,7 @@ cat > "${RUN_DIR}/params.yaml" <<EOF
 runSampleSheet: "$SAMPLE_SHEET"
 referenceDir:   "$REFERENCE_DIR"
 tpmPanel:       "$TPM_PANEL"
+variantGenes:   "$VARIANT_GENES"
 
 # Rutas de salida
 resultsDir: "${RUN_DIR}/resultados"

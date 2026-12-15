@@ -9,6 +9,7 @@ set -euo pipefail
 REVISION="<VERSION>"                      # e.g. v1.0.0
 REFERENCE_DIR="<PATH_TO_GRCh38_no_alt>"  # absolute path to GRCh38_no_alt/
 TPM_PANEL="<PATH_TO_tpmPanel.tsv>"        # absolute path to tpmPanel.tsv
+VARIANT_GENES="<PATH_TO_genes_variantes.txt>"   # absolute path to gene panel (one symbol per line)
 SAMPLE_SHEET="<PATH_TO_SAMPLE_SHEET>"     # absolute path to sample_sheet.tsv
 BASE_DIR="<PATH_TO_RUNS_BASE>"            # parent directory where run folders will be created
 WORK_DIR=""                               # leave empty to default to <RUN_DIR>/work
@@ -20,7 +21,7 @@ FUNGI_FILTER_DB="banned,paralog"
 FUNGI_FILTER_MIN_COUNT=0
 
 # ── Validation ─────────────────────────────────────────────────────────────────
-for var in REVISION REFERENCE_DIR TPM_PANEL SAMPLE_SHEET BASE_DIR; do
+for var in REVISION REFERENCE_DIR TPM_PANEL VARIANT_GENES SAMPLE_SHEET BASE_DIR; do
     [[ "${!var}" == "<"* ]] && { echo "Error: fill in $var before running." >&2; exit 1; }
 done
 
@@ -46,6 +47,7 @@ cat > "${RUN_DIR}/params.yaml" <<EOF
 runSampleSheet: "$SAMPLE_SHEET"
 referenceDir:   "$REFERENCE_DIR"
 tpmPanel:       "$TPM_PANEL"
+variantGenes:   "$VARIANT_GENES"
 
 # Rutas de salida
 resultsDir: "${RUN_DIR}/resultados"

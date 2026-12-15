@@ -820,10 +820,15 @@ process ParseVCF {
    * El archivo MANE Select debe descargarse previamente con 07_clinvar.sh.
    * Ademas genera una tabla completa SIN FILTROS (tabla_variantes_completa.R) con
    * todas las variantes y columnas que indican en que filtro se pierde cada una.
+   * Por ultimo genera un reporte del panel de genes (reporte_variantes_panel.R) SIN
+   * filtro de ClinVar (incluye VUS y variantes no reportadas), a partir de la tabla
+   * completa.
    *
    * Input:
    *   - mane_select (path): Tabla MANE Select (MANE_select.tsv) del directorio
    *       de referencias (snpeff_db/).
+   *   - variant_genes (path): Panel de genes, un simbolo HGNC por linea
+   *       (params.variantGenes). Archivo vacio = sin filtro por gen.
    *   - tuple:
    *       - sample (val): Nombre de la muestra.
    *       - vcf (path): VCF anotado por SnpEff+SnpSift ({sample}_annotated.vcf).
@@ -838,6 +843,10 @@ process ParseVCF {
    *       - {sample}_variantes_completa.tsv (path): Todas las variantes (una fila por
    *           variante/alelo) con anotacion SnpEff, ClinVar y columnas pasa_GT,
    *           en_ClinVar, pasa_CLNSIG, en_reporte y motivo_exclusion.
+   *   - tuple (emit: panel):
+   *       - sample (val): Nombre de la muestra.
+   *       - {sample}_variantes_panel.tsv (path): Variantes en genes del panel con
+   *           impacto HIGH/MODERATE o ClinVar Pathogenic/Likely_pathogenic.
    */
   cache 'lenient'
   container 'acerverat/ariel-env:latest'
@@ -845,17 +854,20 @@ process ParseVCF {
 
   input:
     path mane_select
+    path variant_genes
     tuple val(sample), path(vcf)
 
   output:
     tuple val(sample), path("${sample}_variantes.tsv"), emit: variants
     tuple val(sample), path("${sample}_variantes_completa.tsv"), emit: full_table
+    tuple val(sample), path("${sample}_variantes_panel.tsv"), emit: panel
 
   script:
   """
     export TMPDIR=\$PWD
     parse_vcf_freebayes.R ${vcf} ${mane_select} ${sample}_variantes.tsv
     tabla_variantes_completa.R ${vcf} ${mane_select} ${sample}_variantes_completa.tsv
+    reporte_variantes_panel.R ${sample}_variantes_completa.tsv ${variant_genes} ${sample}_variantes_panel.tsv
   """
 }
 

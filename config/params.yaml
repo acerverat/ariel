@@ -6,6 +6,7 @@
 runSampleSheet: "/PATH/TO/sample_sheet.tsv"
 referenceDir:   "/PATH/TO/GRCh38_no_alt"
 tpmPanel:       "/PATH/TO/tpmPanel.tsv"
+variantGenes:   "/PATH/TO/genes_variantes.txt"
 
 # Rutas de salida
 resultsDir: "/PATH/TO/resultados"
