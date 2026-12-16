@@ -13,6 +13,49 @@ make_canonical <- function(fusion) {
   paste(pmin(g1, g2), pmax(g1, g2), sep = "--")
 }
 
+# Orientacion estandar (gen 5' -- gen 3') de fusiones conocidas. Cuando un evento
+# se detecta en ambas direcciones se muestra esta; si no aplica ninguna regla se
+# muestra la direccion con mas metodos y luego mas lecturas. Reglas, en orden:
+#   1. pares explicitos
+#   2. genes que en LLA-B van del lado 3' (el otro gen va primero)
+#   3. genes que en LLA-B van del lado 5'
+# RUNX1 no esta en la lista 3' porque en RUNX1::RUNX1T1 (LMA) va en 5'.
+standard_pairs <- c("ETV6--RUNX1")
+genes_3prime <- c("ABL1", "ABL2", "CEBPE", "CRLF2", "CSF1R", "DUX4", "EPOR", "HLF",
+                  "IL3", "JAK2", "NTRK3", "NUTM1", "PBX1", "PDGFRA", "PDGFRB",
+                  "ZNF362", "ZNF384")
+genes_5prime_regex <- "^(BCR|EBF1|IGH.*|KMT2A|MEF2D|P2RY8|PAX5|TCF3|TCF4)$"
+
+standard_name <- function(fusion) {
+  g1  <- sub("--.*", "", fusion)
+  g2  <- sub(".*--", "", fusion)
+  rev <- paste(g2, g1, sep = "--")
+  in3 <- function(g) g %in% genes_3prime
+  in5 <- function(g) grepl(genes_5prime_regex, g)
+  case_when(
+    fusion %in% standard_pairs ~ fusion,
+    rev    %in% standard_pairs ~ rev,
+    in3(g2) & !in3(g1)         ~ fusion,
+    in3(g1) & !in3(g2)         ~ rev,
+    in5(g1) & !in5(g2)         ~ fusion,
+    in5(g2) & !in5(g1)         ~ rev,
+    .default = NA_character_
+  )
+}
+
+# Lista de metodos con codigo de direccion, relativo a la fusion mostrada
+# (la primera de `fusions`):
+#   D = solo la direccion mostrada, R = solo la reciproca, A = ambas
+method_codes <- function(fusions, methods) {
+  split_m <- function(x) trimws(unlist(strsplit(x, ",")))
+  shown <- split_m(methods[fusions == fusions[1]])
+  other <- split_m(methods[fusions != fusions[1]])
+  all_m <- sort(unique(c(shown, other)))
+  code  <- ifelse(all_m %in% shown & all_m %in% other, "A",
+                  ifelse(all_m %in% shown, "D", "R"))
+  paste0(all_m, " (", code, ")", collapse = ", ")
+}
+
 ###### Read inputs
 
 # Sample sheet
@@ -61,18 +104,28 @@ Fusion.Rascall <- Rascall.data |>
   ) |>
   select(FusionName, Sample, Lista_Metodos_Fusiones)
 
-# Collapse reversed fusion pairs in bp, 
-# keeping orientation with highest Supporting_reads
+# Colapsa las dos direcciones de un mismo evento (A--B y B--A) en una fila.
+# Se muestra la orientacion estandar si se detecto; si no, la de mas metodos y
+# luego mas lecturas. Metodos_count es la union de metodos de ambas direcciones
+# y Methods_list lleva el codigo D/R/A por metodo. Punto de corte, lecturas y
+# additional_info son de la direccion mostrada; la reciproca queda en
+# additional_info_reciproca.
 bp_collapsed <- bp |>
   filter(!grepl("^NA--|--NA$", FusionName),
          !grepl("\\(|,", FusionName)) |>
-  mutate(canonical = make_canonical(FusionName)) |>
+  mutate(canonical = make_canonical(FusionName),
+         es_estandar = FusionName == coalesce(standard_name(FusionName), "")) |>
   group_by(canonical, Sample) |>
-  mutate(reversed_also_present = n() > 1) |>
-  slice_max(order_by = Supporting_reads, n = 1, with_ties = FALSE) |>
-  slice_max(order_by = Methods_count, n = 1, with_ties = FALSE) |>
+  arrange(desc(es_estandar), desc(Methods_count), desc(Supporting_reads), .by_group = TRUE) |>
+  mutate(
+    reversed_also_present     = n() > 1,
+    additional_info_reciproca = if (n() > 1) paste(additional_info[-1], collapse = "|") else NA_character_,
+    Methods_count             = length(unique(trimws(unlist(strsplit(Methods_list, ","))))),
+    Methods_list              = method_codes(FusionName, Methods_list)
+  ) |>
+  slice(1) |>
   ungroup() |>
-  select(-canonical)
+  select(-canonical, -es_estandar)
 
 # Orientation lookup from bp_collapsed
 bp_orientation <- bp_collapsed |>
@@ -90,7 +143,9 @@ rascall_dedup <- Fusion.Rascall |>
     .groups = "drop"
   ) |>
   left_join(bp_orientation, by = c("canonical", "Sample")) |>
-  mutate(FusionName = coalesce(FusionName_bp, FusionName_fallback)) |>
+  mutate(FusionName = coalesce(FusionName_bp,
+                               standard_name(FusionName_fallback),
+                               FusionName_fallback)) |>
   select(-FusionName_bp, -FusionName_fallback)
 
 emerging_patterns <- c(
@@ -123,7 +178,7 @@ integrated <- full_join(
       TRUE ~ Methods_count
     ),
     Methods_list = case_when(
-      !is.na(FusionName_rascall) & !is.na(FusionName_bp) ~ paste(Methods_list, Lista_Metodos_Fusiones, sep = ","),
+      !is.na(FusionName_rascall) & !is.na(FusionName_bp) ~ paste(Methods_list, Lista_Metodos_Fusiones, sep = ", "),
       !is.na(FusionName_rascall) & is.na(FusionName_bp)  ~ Lista_Metodos_Fusiones,
       TRUE ~ Methods_list
     )
@@ -155,15 +210,17 @@ hallazgos_annotated <- integrated |>
     SR_Arriba        = str_extract(additional_info, "(?<=arriba:SR=)\\d+") |> replace_na("-"),
     SR_Cicero        = str_extract(additional_info, "(?<=cicero:SR=)\\d+") |> replace_na("-"),
     SR_Fusioncatcher = str_extract(additional_info, "(?<=fusioncatcher:SR=)\\d+") |> replace_na("-"),
+    # Evidencia de ambas direcciones (la mostrada primero) para clasificar
+    info_ambas = paste(coalesce(additional_info, ""), coalesce(additional_info_reciproca, ""), sep = "|"),
     es_principal = grepl("RaScALL", coalesce(Methods_list, "")) |
                    coalesce(Methods_count, 0L) >= 3 |
                    (coalesce(Methods_count, 0L) >= 2 & (Subtipo != "-" | Subtipo_Emergente != "-")) |
                    (coalesce(Supporting_reads, 0L) >= 10 & (Subtipo != "-" | Subtipo_Emergente != "-")) |
                    (coalesce(Supporting_reads, 0L) >= 10 &
-                    (grepl("cicero:[^|]*,HQ,", coalesce(additional_info, "")) |
-                     grepl("arriba:[^|]*confidence=high", coalesce(additional_info, "")))) |
-                   grepl("fusioncatcher:SR=\\d{2,}", coalesce(additional_info, "")) |
-                   grepl("cicero:[^|]*,medal=4,", coalesce(additional_info, ""))
+                    (grepl("cicero:[^|]*,HQ,", info_ambas) |
+                     grepl("arriba:[^|]*confidence=high", info_ambas))) |
+                   grepl("fusioncatcher:SR=\\d{2,}", info_ambas) |
+                   grepl("cicero:[^|]*,medal=4,", info_ambas)
   )
 
 # Helper to apply final column selection and Spanish names
@@ -213,8 +270,10 @@ if (length(missing_samples) > 0) {
 fusiones_otras <- hallazgos_annotated |>
   filter(!es_principal) |>
   mutate(
-    Cicero_medal      = str_extract(additional_info, "(?<=medal=)\\d+") |> as.integer(),
-    Arriba_confidence = str_extract(additional_info, "arriba:[^|]*") |>
+    # medalla mas alta de Cicero en cualquiera de las dos direcciones
+    Cicero_medal      = map_int(str_extract_all(info_ambas, "(?<=medal=)\\d+"),
+                                \(m) if (length(m) == 0) NA_integer_ else max(as.integer(m))),
+    Arriba_confidence = str_extract(info_ambas, "arriba:[^|]*") |>
                          str_extract("(?<=confidence=)\\w+")
   ) |>
   select(
@@ -240,7 +299,7 @@ fusiones_otras <- hallazgos_annotated |>
 reporteExtenso <- hallazgos_annotated |>
   filter(es_principal) |>
   mutate(Categoria = "Principal") |>
-  select(-es_principal) |>
+  select(-es_principal, -info_ambas) |>
   rename(Muestra = Sample, Fusion = FusionName, Metodos = Methods_list, Punto_de_corte = best_bp) |>
   relocate(Muestra, Fusion, Categoria)
 

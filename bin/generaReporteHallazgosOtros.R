@@ -61,7 +61,8 @@ hallazgos_fusiones_full <- fusiones_otras |>
     # Cicero medal filter: only applies when cicero called the fusion
     !grepl("cicero", Metodos, ignore.case = TRUE) | (Cicero_medal > 2),
     # Arriba confidence filter: only applies when arriba is the sole caller
-    !grepl("^arriba$", Metodos, ignore.case = TRUE) | !grepl("^low$", coalesce(Arriba_confidence, ""), ignore.case = TRUE),
+    # (Metodos lleva codigo de direccion: "arriba (D)", "arriba (R)" o "arriba (A)")
+    !grepl("^arriba( \\([DRA]\\))?$", Metodos, ignore.case = TRUE) | !grepl("^low$", coalesce(Arriba_confidence, ""), ignore.case = TRUE),
     # Remove fusions where any database annotates them as fully overlapping genes
     !grepl("fully_overlapping", coalesce(annotations, ""), ignore.case = TRUE)
   )

@@ -141,6 +141,8 @@ resultsDir/
     └── variantes_panel.tsv        # Panel gene variants for all samples (incl. VUS / not in ClinVar), hg19 position and CIViC
 ```
 
+Both directions of a fusion (A--B and B--A) are reported in one row, using the standard orientation when it was detected (e.g. ETV6--RUNX1, BCR--ABL1, KMT2A--AFF1) or otherwise the one with most methods and reads. In the `Metodos` column each method carries a code relative to the fusion shown: **D** = detected only that direction, **R** = only the reciprocal, **A** = both (RaScALL has no code). Breakpoint and reads refer to the direction shown.
+
 ## Authors
 
 - Alejandra Cervera

@@ -141,6 +141,8 @@ resultsDir/
     └── variantes_panel.tsv        # Variantes de genes del panel de todas las muestras (incl. VUS / sin ClinVar), posición hg19 y CIViC
 ```
 
+Las dos direcciones de una fusión (A--B y B--A) se reportan en una sola fila, con la orientación estándar si se detectó (p. ej. ETV6--RUNX1, BCR--ABL1, KMT2A--AFF1) o, si no, la de más métodos y lecturas. En la columna `Metodos` cada método lleva un código relativo a la fusión mostrada: **D** = detectó solo esa dirección, **R** = solo la recíproca, **A** = ambas (RaScALL va sin código). Punto de corte y lecturas corresponden a la dirección mostrada.
+
 ## Autores
 
 - Alejandra Cervera

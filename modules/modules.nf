@@ -34,6 +34,12 @@ process FusionSummary {
    *       Una fila por fusion (sin colapsar por muestra), con todas las columnas
    *       de bp_consensus/RaScALL disponibles y una columna Categoria que indica
    *       si la fusion quedo en hallazgos_principales o en hallazgos_otros.
+   *
+   *   Las dos direcciones de un evento (A--B y B--A) se reportan en una fila con la
+   *   orientacion estandar (si se detecto) o la de mas soporte. En Metodos cada
+   *   metodo lleva un codigo relativo a la fusion mostrada: D = solo esa direccion,
+   *   R = solo la reciproca, A = ambas (RaScALL va sin codigo). Punto de corte y
+   *   lecturas son de la direccion mostrada.
    */
   cache 'lenient'
   container 'acerverat/ariel-env:latest'
