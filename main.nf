@@ -26,6 +26,7 @@ include {
           FreeBayes;
           SnpEff;
           ParseVCF;
+          VariantPanel;
           FusionSummary;
           FastQC as FastQC_before;
           FastQC as FastQC_after;
@@ -80,9 +81,16 @@ workflow {
   // Anotacion de variantes 
   SnpEff(FreeBayes.out.vcf)
 
-  // ParseVCF genera el reporte de variantes MANE Select con clasificacion ClinVar,
-  // la tabla completa sin filtros y el reporte del panel de genes (params.variantGenes).
-  ParseVCF(file("${params.referenceDir}/snpeff_db/MANE_select.tsv"), file(params.variantGenes), SnpEff.out.vcf)
+  // ParseVCF genera el reporte de variantes MANE Select con clasificacion ClinVar
+  // y la tabla completa sin filtros.
+  ParseVCF(file("${params.referenceDir}/snpeff_db/MANE_select.tsv"), SnpEff.out.vcf)
+
+  // VariantPanel junta las tablas completas de todas las muestras en un solo reporte
+  // del panel de genes (params.variantGenes) con coordenada hg19 y anotacion de CIViC.
+  VariantPanel(file(params.variantGenes),
+               file("${params.referenceDir}/civic"),
+               file("${params.referenceDir}/liftover/hg38ToHg19.over.chain.gz"),
+               ParseVCF.out.full_table.map { sample, tsv -> tsv }.collect())
 
   // Prerequisito para Cicero
   RNApeg(params.referenceDir,STAR_aligner.out.BAM)

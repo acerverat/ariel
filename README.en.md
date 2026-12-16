@@ -58,6 +58,7 @@ bash scripts/references/03_star_index.sh /path/to/references
 | `03_star_index.sh` | STAR index (requires 01 and 02) |
 | `04_fusioncatcher_db.sh` | FusionCatcher database |
 | `05_salmon_index.sh` | Salmon index (built from Gencode v42 transcriptome) and `geneId_transcriptId_geneName.tsv` table |
+| `08_civic_liftover.sh` | CIViC variant and clinical evidence tables, and UCSC hg38→hg19 liftOver chain |
 
 This creates `GRCh38_no_alt/` with:
 
@@ -69,6 +70,8 @@ GRCh38_no_alt/
 ├── gencode.v42.annotation.gtf
 ├── gencode.v42.annotation.gff3
 ├── geneId_transcriptId_geneName.tsv # gene_id / transcript_id / gene_name table
+├── civic/                           # CIViC tables (VariantSummaries, ClinicalEvidenceSummaries, VERSION)
+├── liftover/                        # hg38ToHg19.over.chain.gz
 └── STAR_2.7.10b_index/              # STAR index
 ```
 
@@ -111,6 +114,7 @@ bash run.sh -resume -with-trace
 | `runSampleSheet` | Path to the SampleSheet (TSV) | — |
 | `referenceDir` | References directory | — |
 | `tpmPanel` | Reference TPM table (gene panel) | — |
+| `variantGenes` | Gene list for the variant panel report, one symbol per line (empty file = no gene filter) | — |
 | `workDir` | Nextflow work directory | — |
 | `method_counts` | Minimum number of methods required to call a fusion | `10` |
 | `supporting_reads` | Minimum supporting reads for a fusion | `3` |
@@ -133,7 +137,8 @@ resultsDir/
 ├── ExprClusters/        # Expression clustering results
 └── reports/
     ├── hallazgos_principales.csv  # Main fusions, subtypes, and breakpoints per sample
-    └── hallazgos_otros.csv        # Secondary fusions, SNVs, focal deletions, CRLF2/DUX4 expression
+    ├── hallazgos_otros.csv        # Secondary fusions, SNVs, focal deletions, CRLF2/DUX4 expression
+    └── variantes_panel.tsv        # Panel gene variants for all samples (incl. VUS / not in ClinVar), hg19 position and CIViC
 ```
 
 ## Authors
@@ -150,7 +155,8 @@ ARIEL/
 │   ├── preExprCluster.R                    # Builds TPM matrix from Salmon quantifications
 │   ├── kmeans.R                            # k-means clustering per gene and boxplot generation
 │   ├── generaReporteHallazgosPrincipales.R # Main fusion report and RaScALL integration
-│   └── generaReporteHallazgosOtros.R       # Secondary fusions, SNVs, deletions, and expression report
+│   ├── generaReporteHallazgosOtros.R       # Secondary fusions, SNVs, deletions, and expression report
+│   └── reporte_variantes_panel.R           # Gene panel variant report with hg19 liftOver and CIViC
 ├── config/
 │   ├── nextflow.config                     # Infrastructure configuration (Docker, workDir)
 │   └── params.yaml                         # Workflow parameters (paths, threads, thresholds)

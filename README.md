@@ -58,6 +58,7 @@ bash scripts/references/03_star_index.sh /ruta/al/directorio/referencias
 | `03_star_index.sh` | Índice de STAR (requiere 01 y 02) |
 | `04_fusioncatcher_db.sh` | Base de datos de FusionCatcher |
 | `05_salmon_index.sh` | Índice de Salmon (desde transcriptoma Gencode v42) y tabla `geneId_transcriptId_geneName.tsv` |
+| `08_civic_liftover.sh` | Tablas de variantes y evidencia clínica de CIViC, y cadena de liftOver hg38→hg19 de UCSC |
 
 Esto crea `GRCh38_no_alt/` con:
 
@@ -69,6 +70,8 @@ GRCh38_no_alt/
 ├── gencode.v42.annotation.gtf
 ├── gencode.v42.annotation.gff3
 ├── geneId_transcriptId_geneName.tsv # Tabla gene_id / transcript_id / gene_name
+├── civic/                           # Tablas de CIViC (VariantSummaries, ClinicalEvidenceSummaries, VERSION)
+├── liftover/                        # hg38ToHg19.over.chain.gz
 └── STAR_2.7.10b_index/              # Índice de STAR
 ```
 
@@ -111,6 +114,7 @@ bash run.sh -resume -with-trace
 | `runSampleSheet` | Ruta del SampleSheet (TSV) | — |
 | `referenceDir` | Directorio de referencias | — |
 | `tpmPanel` | Tabla de TPMs de referencia (panel de genes) | — |
+| `variantGenes` | Lista de genes para el reporte del panel de variantes, un símbolo por línea (archivo vacío = sin filtro por gen) | — |
 | `workDir` | Directorio de trabajo de Nextflow | — |
 | `method_counts` | Métodos mínimos que deben detectar una fusión | `10` |
 | `supporting_reads` | Lecturas de soporte mínimas | `3` |
@@ -133,7 +137,8 @@ resultsDir/
 ├── ExprClusters/        # Resultados de clustering de expresión
 └── reports/
     ├── hallazgos_principales.csv  # Fusiones principales, subtipos y breakpoints por muestra
-    └── hallazgos_otros.csv        # Fusiones secundarias, SNVs, deleciones focales, expresión CRLF2/DUX4
+    ├── hallazgos_otros.csv        # Fusiones secundarias, SNVs, deleciones focales, expresión CRLF2/DUX4
+    └── variantes_panel.tsv        # Variantes de genes del panel de todas las muestras (incl. VUS / sin ClinVar), posición hg19 y CIViC
 ```
 
 ## Autores
@@ -150,7 +155,8 @@ ARIEL/
 │   ├── preExprCluster.R                    # Genera matriz TPM desde cuantificaciones de Salmon
 │   ├── kmeans.R                            # Clustering k-means por gen y generación de boxplots
 │   ├── generaReporteHallazgosPrincipales.R # Reporte de fusiones principales e integración con RaScALL
-│   └── generaReporteHallazgosOtros.R       # Reporte de fusiones secundarias, SNVs, deleciones y expresión
+│   ├── generaReporteHallazgosOtros.R       # Reporte de fusiones secundarias, SNVs, deleciones y expresión
+│   └── reporte_variantes_panel.R           # Reporte del panel de variantes con liftOver a hg19 y CIViC
 ├── config/
 │   ├── nextflow.config                     # Configuración de infraestructura (Docker, workDir)
 │   └── params.yaml                         # Parámetros del flujo de trabajo (rutas, hilos, umbrales)
