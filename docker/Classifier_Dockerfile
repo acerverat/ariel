@@ -1,0 +1,27 @@
+# Imagen del clasificador de subtipos de B-ALL (bin/clasificaSubtipo.R).
+# Construir con: bash docker/build_classifier.sh
+#
+# Imagen separada de ariel-env para fijar versiones: el modelo RF (ranger) se
+# guarda serializado en bundle.rds y conviene predecir con la misma version con
+# la que se exporto. XGBoost se guarda en formato portable (xgb_model.ubj).
+# rocker/r-ver usa un snapshot fechado de CRAN (Posit Package Manager), asi que
+# las dependencias tambien quedan fijas.
+FROM rocker/r-ver:4.6.0
+
+ENV LANG=en_US.UTF-8 \
+    LC_ALL=en_US.UTF-8 \
+    TZ="America/Mexico_City"
+
+RUN R -q -e 'install.packages(c("remotes", "BiocManager"))' && \
+    R -q -e 'remotes::install_version("ranger",  version = "0.18.0",  upgrade = "never")' && \
+    R -q -e 'remotes::install_version("xgboost", version = "3.2.1.1", upgrade = "never")' && \
+    R -q -e 'BiocManager::install(version = "3.23", ask = FALSE, update = FALSE)' && \
+    R -q -e 'BiocManager::install("preprocessCore", configure.args = "--disable-threading", ask = FALSE, update = FALSE, force = TRUE)' && \
+    R -q -e 'for (p in c("ranger","xgboost","preprocessCore")) library(p, character.only = TRUE); \
+             stopifnot(packageVersion("ranger") == "0.18.0", packageVersion("xgboost") == "3.2.1.1")'
+
+# procps: Nextflow usa `ps` para las metricas de los procesos
+RUN apt-get update && apt-get install -y --no-install-recommends procps && \
+    rm -rf /var/lib/apt/lists/*
+
+CMD ["bash"]

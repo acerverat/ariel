@@ -82,6 +82,8 @@ process ExprClusters {
    *
    *  Output:
    *  	- log2tpm_CRLF2_3_clusters.tsv (path): matriz transformada a log(TPM + 1)
+   *	- tpm.tsv (path, emit: tpm): matriz genes (simbolo) x muestras en TPM, con las
+   *	  muestras de la corrida y las del panel. Entrada de SubtypeClassifier.
    *	- log2tpm_{gen}_{k}_clusters.tsv (path): tabla con: Sample, expresion y cluster
    *	- boxplot_{gen}.png (path): boxplot con expresion por cluster.
    *	- boxplot_nombres_{gen}: boxplot con nombre de las muestras seleccionadas.
@@ -102,7 +104,8 @@ process ExprClusters {
 
   output:
     path("log2tpm_CRLF2_3_clusters.tsv"), emit: clusters
-    path("*tpm.tsv")
+    path("tpm.tsv"), emit: tpm
+    path("expr_*tpm.tsv")
     path("*png")
     path("txExprTable.tsv")
 
@@ -117,6 +120,58 @@ process ExprClusters {
     # ejecuta kmeans con los genes CRLF2 y DUX4
     kmeans.R ${runSampleSheet} tpm.tsv  CRLF2 3
     kmeans.R ${runSampleSheet} tpm.tsv  DUX4 3
+  """
+}
+
+process SubtypeClassifier {
+  /*
+   *                        ---- SubtypeClassifier ----
+   *
+   * Clasifica cada muestra en un subtipo molecular de B-ALL a partir de su
+   * expresion, con un ensemble pre-entrenado (Random Forest, XGBoost,
+   * Nearest Centroid y module score; ClasificadorJoaquin). Cada muestra se
+   * normaliza sola contra la referencia del modelo, por lo que el resultado no
+   * depende de las demas muestras de la corrida.
+   * Utiliza el contenedor de Docker 'acerverat/ariel-classifier:1.0'.
+   *
+   * Input:
+   *   - runSampleSheet (path): solo se clasifican las muestras de la corrida.
+   *   - tpm (path): tpm.tsv de ExprClusters (genes x muestras, TPM).
+   *   - classifierDir (path): bundle del modelo (bundle.rds, xgb_model.ubj,
+   *     VERSION), generado con scripts/references/09_clasificador.sh.
+   *
+   * Output:
+   *   - clasificacion_subtipos.csv (path, emit: predictions):
+   *       sample_id, ensemble_subtype, predicciones por metodo, ensemble_max_prob,
+   *       confidence, model_agreement, consensus_basis, in_training,
+   *       genes_faltantes, module_norm, model_version y probabilidades por
+   *       subtipo y metodo (RF_cal_p_*, XGB_p_*, NC_p_*, Ensemble_p_*).
+   *   - clasificador_VERSION.txt: version y md5 del modelo usado.
+   */
+  cache 'lenient'
+  container 'acerverat/ariel-classifier:1.0'
+  publishDir params.resultsDir + "/clasificador", mode: 'copy'
+
+  input:
+    path runSampleSheet
+    path tpm
+    path classifierDir
+
+  output:
+    path("clasificacion_subtipos.csv"), emit: predictions
+    path("clasificador_VERSION.txt")
+
+  script:
+  """
+    export TMPDIR=\$PWD
+
+    clasificaSubtipo.R --tpm=${tpm} \
+                       --bundle=${classifierDir} \
+                       --samples=${runSampleSheet} \
+                       --module-norm=${params.classifierModuleNorm} \
+                       --outdir=.
+
+    cp ${classifierDir}/VERSION clasificador_VERSION.txt
   """
 }
 

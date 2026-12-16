@@ -9,6 +9,7 @@
  * Cuantifica con Salmon.
  * 
  * Expresion Cluster genera clusters, matriz de TPMs y log2TPM
+ * SubtypeClassifier predice el subtipo molecular a partir de la expresion
  */
 nextflow.enable.dsl=2
 
@@ -23,6 +24,7 @@ include {
           FusionCatcher;
 	        Fungi;
 	        Rascall;
+          SubtypeClassifier;
           FreeBayes;
           SnpEff;
           ParseVCF;
@@ -68,6 +70,15 @@ workflow {
   ExprClusters(params.runSampleSheet, salmon_ch,
                file("${params.referenceDir}/geneId_transcriptId_geneName.tsv"),
                params.tpmPanel)
+
+  // Clasificador de subtipos por expresion. Se omite si no existe el bundle
+  // del modelo (scripts/references/09_clasificador.sh).
+  classifier_dir = file(params.classifierDir ?: "${params.referenceDir}/clasificador")
+  if (classifier_dir.resolve('bundle.rds').exists()) {
+    SubtypeClassifier(params.runSampleSheet, ExprClusters.out.tpm, classifier_dir)
+  } else {
+    log.warn "Clasificador de subtipos omitido: no se encontro ${classifier_dir}/bundle.rds"
+  }
 
   // RaScALL identica eventos de ALL
   Rascall(Fastp.out.reads)

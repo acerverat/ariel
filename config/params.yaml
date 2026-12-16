@@ -20,3 +20,7 @@ threadsFungi:   15
 fungiFilterEnsembl:  "same_gene,homologs"
 fungiFilterDb:       "banned,paralog"
 fungiFilterMinCount: 0
+
+# Clasificador de subtipos (opcional; default: <referenceDir>/clasificador)
+# classifierDir:        "/PATH/TO/GRCh38_no_alt/clasificador"
+# classifierModuleNorm: "reference"   # o "batch" (comportamiento original)

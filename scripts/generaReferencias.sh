@@ -16,6 +16,7 @@ set -e
 #   06_snpeff_db.sh       Base de datos de SnpEff
 #   07_clinvar.sh         VCF de ClinVar y tabla MANE Select
 #   08_civic_liftover.sh  Tablas de CIViC y cadena de liftOver hg38->hg19
+#   09_clasificador.sh    Bundle del clasificador de subtipos (requiere CLASSIFIER_CACHE)
 
 if [[ -z "$1" ]]; then
     echo "No se introdujo una ruta."
@@ -41,6 +42,7 @@ bash "$SCRIPTS_DIR/05_salmon_index.sh"    "$rutaReferencias"
 bash "$SCRIPTS_DIR/06_snpeff_db.sh"       "$rutaReferencias"
 bash "$SCRIPTS_DIR/07_clinvar.sh"         "$rutaReferencias"
 bash "$SCRIPTS_DIR/08_civic_liftover.sh"  "$rutaReferencias"
+bash "$SCRIPTS_DIR/09_clasificador.sh"    "$rutaReferencias"
 
 echo ""
 echo "=========================================="

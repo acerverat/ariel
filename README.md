@@ -20,6 +20,7 @@ ARIEL integra múltiples herramientas para la detección y análisis de fusiones
 | **Fungi** | Consenso de fusiones detectadas por los métodos anteriores |
 | **Salmon** | Cuantificación de expresión génica |
 | **ExprClusters** | Agrupamiento de muestras por expresión (CRLF2, DUX4) |
+| **SubtypeClassifier** | Predicción del subtipo molecular de B-ALL por expresión (ensemble RF + XGBoost + Nearest Centroid + module score, entrenado con St. Jude) |
 | **FusionSummary** | Reporte final con resultados integrados |
 
 ## Requisitos
@@ -37,6 +38,9 @@ bash docker/build_ariel.sh
 
 # Imagen de RaScALL
 bash docker/build_rascall.sh
+
+# Imagen del clasificador de subtipos (R, ranger, xgboost, preprocessCore)
+bash docker/build_classifier.sh
 ```
 
 ### 2. Preparar las referencias
@@ -59,6 +63,7 @@ bash scripts/references/03_star_index.sh /ruta/al/directorio/referencias
 | `04_fusioncatcher_db.sh` | Base de datos de FusionCatcher |
 | `05_salmon_index.sh` | Índice de Salmon (desde transcriptoma Gencode v42) y tabla `geneId_transcriptId_geneName.tsv` |
 | `08_civic_liftover.sh` | Tablas de variantes y evidencia clínica de CIViC, y cadena de liftOver hg38→hg19 de UCSC |
+| `09_clasificador.sh` | Bundle del clasificador de subtipos. Se genera desde el caché de entrenamiento: `CLASSIFIER_CACHE=/ruta/a/data_to_run`. Sin él, el pipeline omite el clasificador |
 
 Esto crea `GRCh38_no_alt/` con:
 
@@ -72,6 +77,7 @@ GRCh38_no_alt/
 ├── geneId_transcriptId_geneName.tsv # Tabla gene_id / transcript_id / gene_name
 ├── civic/                           # Tablas de CIViC (VariantSummaries, ClinicalEvidenceSummaries, VERSION)
 ├── liftover/                        # hg38ToHg19.over.chain.gz
+├── clasificador/                    # Bundle del clasificador (bundle.rds, xgb_model.ubj, VERSION)
 └── STAR_2.7.10b_index/              # Índice de STAR
 ```
 
@@ -120,6 +126,8 @@ bash run.sh -resume -with-trace
 | `supporting_reads` | Lecturas de soporte mínimas | `3` |
 | `threadsSTAR` | Hilos para STAR | `4` |
 | `threadsRascall` | Hilos para RaScALL | `4` |
+| `classifierDir` | Bundle del clasificador de subtipos | `<referenceDir>/clasificador` |
+| `classifierModuleNorm` | `reference`: cada muestra se clasifica sola; `batch`: z-score del module score entre las muestras de la corrida (script original) | `reference` |
 
 ## Estructura de resultados
 
@@ -135,6 +143,7 @@ resultsDir/
 ├── rascall/             # Resultados de RaScALL
 ├── quantification/      # Cuantificación de expresión (Salmon)
 ├── ExprClusters/        # Resultados de clustering de expresión
+├── clasificador/        # clasificacion_subtipos.csv (subtipo por expresión y probabilidades) y versión del modelo
 └── reports/
     ├── hallazgos_principales.csv  # Fusiones principales, subtipos y breakpoints por muestra
     ├── hallazgos_otros.csv        # Fusiones secundarias, SNVs, deleciones focales, expresión CRLF2/DUX4
@@ -156,6 +165,7 @@ ARIEL/
 ├── bin/
 │   ├── preExprCluster.R                    # Genera matriz TPM desde cuantificaciones de Salmon
 │   ├── kmeans.R                            # Clustering k-means por gen y generación de boxplots
+│   ├── clasificaSubtipo.R                  # Clasificador de subtipos de B-ALL por expresión
 │   ├── generaReporteHallazgosPrincipales.R # Reporte de fusiones principales e integración con RaScALL
 │   ├── generaReporteHallazgosOtros.R       # Reporte de fusiones secundarias, SNVs, deleciones y expresión
 │   └── reporte_variantes_panel.R           # Reporte del panel de variantes con liftOver a hg19 y CIViC
@@ -165,13 +175,16 @@ ARIEL/
 ├── docker/
 │   ├── Dockerfile                          # Imagen principal (ariel-env)
 │   ├── Rascall_Dockerfile                  # Imagen de RaScALL (rascall:1.0)
+│   ├── Classifier_Dockerfile               # Imagen del clasificador (ariel-classifier:1.0)
 │   ├── build_ariel.sh                      # Construye ariel-env
-│   └── build_rascall.sh                    # Construye rascall:1.0
+│   ├── build_rascall.sh                    # Construye rascall:1.0
+│   └── build_classifier.sh                 # Construye ariel-classifier:1.0
 ├── modules/
 │   └── modules.nf                          # Módulos del pipeline
 ├── scripts/
 │   ├── generaParams.sh                     # Generador interactivo de config/params.yaml
 │   ├── generaReferencias.sh                # Script maestro de referencias
+│   ├── buildClassifierBundle.R             # Exporta el modelo entrenado a un bundle para clasificaSubtipo.R
 │   └── references/                         # Subscripts por herramienta
 │       ├── 01_cicero.sh
 │       ├── 02_gencode.sh
