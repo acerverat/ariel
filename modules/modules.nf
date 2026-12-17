@@ -422,7 +422,7 @@ process STAR_aligner {
        --readFilesCommand "gunzip -c" \
        --outSAMunmapped Within \
        --outSAMtype BAM SortedByCoordinate \
-       --outBAMcompression 0 \
+       --outBAMcompression 1 \
        --outTmpDir ./tmp_star_${sample} \
        --outSAMattributes NH HI NM MD AS nM jM jI XS \
        --chimSegmentMin 20 \
