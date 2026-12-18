@@ -143,7 +143,7 @@ resultsDir/
 ├── rascall/             # RaScALL results
 ├── quantification/      # Expression quantification (Salmon)
 ├── ExprClusters/        # Expression clustering results
-├── clasificador/        # clasificacion_subtipos.csv (expression subtype and probabilities) and model version
+├── clasificador/        # clasificacion_subtipos.csv (expression subtype and probabilities), comparacion_subtipos.csv (vs. fusion report subtypes) and model version
 └── reports/
     ├── hallazgos_principales.csv  # Main fusions, subtypes, and breakpoints per sample
     ├── hallazgos_otros.csv        # Secondary fusions, SNVs, focal deletions, CRLF2/DUX4 expression
@@ -166,6 +166,7 @@ ARIEL/
 │   ├── preExprCluster.R                    # Builds TPM matrix from Salmon quantifications
 │   ├── kmeans.R                            # k-means clustering per gene and boxplot generation
 │   ├── clasificaSubtipo.R                  # Expression-based B-ALL subtype classifier
+│   ├── comparaSubtipos.R                   # Compares classifier subtype with fusion report subtypes
 │   ├── generaReporteHallazgosPrincipales.R # Main fusion report and RaScALL integration
 │   ├── generaReporteHallazgosOtros.R       # Secondary fusions, SNVs, deletions, and expression report
 │   └── reporte_variantes_panel.R           # Gene panel variant report with hg19 liftOver and CIViC

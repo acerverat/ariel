@@ -52,8 +52,9 @@ process FusionSummary {
     path cluster
 
   output:
-    file ('hallazgos_*.csv')
-    file ('reporteExtenso.csv')
+    path('hallazgos_principales.csv'), emit: principales
+    path('hallazgos_otros.csv'), emit: otros
+    path('reporteExtenso.csv')
 
   script:
   """
@@ -172,6 +173,45 @@ process SubtypeClassifier {
                        --outdir=.
 
     cp ${classifierDir}/VERSION clasificador_VERSION.txt
+  """
+}
+
+process SubtypeComparison {
+  /*
+   *                        ---- SubtypeComparison ----
+   *
+   * Compara por muestra el subtipo del clasificador de expresion con los
+   * subtipos que asigna el reporte de fusiones. Utiliza 'ariel-env'.
+   *
+   * Input:
+   *   - predictions (path): clasificacion_subtipos.csv de SubtypeClassifier.
+   *   - principales (path): hallazgos_principales.csv de FusionSummary.
+   *   - otros (path): hallazgos_otros.csv de FusionSummary.
+   *
+   * Output:
+   *   - comparacion_subtipos.csv (TSV):
+   *       Muestra, Subtipo_clasificador, Confianza, Prob_ensemble, Acuerdo_modelos,
+   *       Subtipo_reporte (Subtipo + Subtipo_Emergente de hallazgos principales),
+   *       Subtipo_otros (de hallazgos otros, incluye DUX4r de RaScALL),
+   *       Fusiones_principales, Coincide (Si / Si (hallazgos otros) / No /
+   *       Sin subtipo en reporte / Sin equivalente en reporte).
+   */
+  cache 'lenient'
+  container 'acerverat/ariel-env:latest'
+  publishDir params.resultsDir + "/clasificador", mode: 'copy'
+
+  input:
+    path predictions
+    path principales
+    path otros
+
+  output:
+    path("comparacion_subtipos.csv")
+
+  script:
+  """
+    export TMPDIR=\$PWD
+    comparaSubtipos.R ${predictions} ${principales} ${otros}
   """
 }
 

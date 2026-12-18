@@ -199,7 +199,7 @@ hallazgos_annotated <- integrated |>
       grepl("TCF3--HLF|HLF--TCF3|TCF4--HLF|HLF--TCF4", FusionName)  ~ "TCF3::HLF",
       grepl("IGH[^-]*--IL3|IL3--IGH[^-]*", FusionName)              ~ "IGH::IL3",
       grepl("KMT2A", FusionName)                                    ~ "KMT2Ar",
-      grepl("CRLF2|JAK2|ABL|EPOR|PDGFRB|PDGFRA|USP9X--DDX3X|DDX3X--USP9X", FusionName) ~ "Ph-like",
+      grepl("CRLF2|JAK2|ABL|CSF1R|EPOR|PDGFRB|PDGFRA|USP9X--DDX3X|DDX3X--USP9X", FusionName) ~ "Ph-like",
       grepl("ETV6", FusionName)                                     ~ "ETV6::RUNX1-Like",
       .default = "-"
     ),

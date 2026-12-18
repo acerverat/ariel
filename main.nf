@@ -25,6 +25,7 @@ include {
 	        Fungi;
 	        Rascall;
           SubtypeClassifier;
+          SubtypeComparison;
           FreeBayes;
           SnpEff;
           ParseVCF;
@@ -74,7 +75,8 @@ workflow {
   // Clasificador de subtipos por expresion. Se omite si no existe el bundle
   // del modelo (scripts/references/09_clasificador.sh).
   classifier_dir = file(params.classifierDir ?: "${params.referenceDir}/clasificador")
-  if (classifier_dir.resolve('bundle.rds').exists()) {
+  run_classifier = classifier_dir.resolve('bundle.rds').exists()
+  if (run_classifier) {
     SubtypeClassifier(params.runSampleSheet, ExprClusters.out.tpm, classifier_dir)
   } else {
     log.warn "Clasificador de subtipos omitido: no se encontro ${classifier_dir}/bundle.rds"
@@ -132,6 +134,12 @@ workflow {
 
   // FusionSummary genera un reporte usando los reportes de Cicero, Arriba, FusionCatcher y Rascall.
   FusionSummary(params.runSampleSheet,Fungi.out.bp,rascall_ch,ExprClusters.out.clusters)
+
+  // Tabla comparativa: subtipo del clasificador vs. subtipos del reporte de fusiones.
+  if (run_classifier) {
+    SubtypeComparison(SubtypeClassifier.out.predictions,
+                      FusionSummary.out.principales, FusionSummary.out.otros)
+  }
 
   // MultiQC final: FastQC (antes y despues) + Fastp + STAR
   reports_ch = FastQC_before.out.qc
